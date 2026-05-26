@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+*.log
+
+# Pipeline I/O — raw scans, cropped sheets, section crops, model checkpoints
+data screen/
+output/
+checkpoints/
+logs/
+data4_*/
+nohup.out
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Local Claude config
+.claude/
+
+# Backup files
+*.bak
+*.bak_*

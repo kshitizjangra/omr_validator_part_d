@@ -1,0 +1,158 @@
+{% extends "validator/base.html" %}
+{% block title %}Fine-tuned v2.2 · OMR Validator{% endblock %}
+
+{% block head %}
+  <style>
+    .model-banner { background:#fff; border:1px solid var(--bd); border-left:4px solid #16a34a; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px; }
+    .model-banner code { background:#f3f4f6; padding:1px 6px; border-radius:4px; font-size:13px; }
+    .pill-ok   { background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:600; display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+    .pill-err  { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; font-weight:600; display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:14px; }
+    .stat { background:#fff; border:1px solid var(--bd); border-radius:6px; padding:12px; }
+    .stat .v { font-size:22px; font-weight:600; }
+    .stat .k { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+    td .msg { color:#991b1b; font-size:11px; display:block; }
+    td .ok  { color:#166534; font-size:11px; display:block; }
+  </style>
+{% endblock %}
+
+{% block headinfo %}
+  Fine-tuned v2.2 · {{ completed }}/{{ expected }} done
+{% endblock %}
+
+{% block content %}
+  <div class="model-banner">
+    <strong>OCR model:</strong>
+    <code>{{ model_id }}</code>
+    <span class="pill-ok">Fine-tuned LoRA adapter</span>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat"><div class="k">Sheets processed</div><div class="v">{{ completed }} / {{ expected }}</div></div>
+    <div class="stat"><div class="k">Labeled (final saved)</div><div class="v">{{ labeled_count }}</div></div>
+    <div class="stat"><div class="k">Overall success</div><div class="v">{{ accuracy }}%</div></div>
+    <div class="stat"><div class="k">Registration No</div><div class="v">{{ field_counts.registration_no.success }} ok · {{ field_counts.registration_no.error }} err</div></div>
+    <div class="stat"><div class="k">Roll No</div><div class="v">{{ field_counts.roll_no.success }} ok · {{ field_counts.roll_no.error }} err</div></div>
+    <div class="stat"><div class="k">Course Code</div><div class="v">{{ field_counts.course_code.success }} ok · {{ field_counts.course_code.error }} err</div></div>
+  </div>
+
+  <p class="muted" style="margin:0 0 14px;">
+    Accuracy figure = extraction-success rate (per-field regex + pixel rules).
+    Ground-truth labels for these sheets were not supplied, so this is the
+    closest objective measure available. Per-field breakdown above.
+  </p>
+
+  <form method="GET" action="{% url 'finetune_dashboard' %}" class="toolbar" style="gap:10px;">
+    <select name="folder" class="btn" style="padding:8px;">
+      <option value="">All folders</option>
+      {% for f in folders %}
+        <option value="{{ f }}" {% if f == folder_filter %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="btn" style="padding:8px;">
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All status</option>
+      <option value="success" {% if status_filter == 'success' %}selected{% endif %}>Has success</option>
+      <option value="error" {% if status_filter == 'error' %}selected{% endif %}>Has error</option>
+    </select>
+    <input type="text" name="q" value="{{ q }}" placeholder="Search sheet, code, roll, reg..."
+           style="padding:8px 10px; border:1px solid var(--bd); border-radius:6px; width:280px;">
+    <select name="page_size" class="btn" style="padding:8px;">
+      <option value="50"  {% if page_size == 50 %}selected{% endif %}>50 / page</option>
+      <option value="100" {% if page_size == 100 %}selected{% endif %}>100 / page</option>
+      <option value="200" {% if page_size == 200 %}selected{% endif %}>200 / page</option>
+      <option value="500" {% if page_size == 500 %}selected{% endif %}>500 / page</option>
+    </select>
+    <button type="submit" class="btn">Apply</button>
+    {% if folder_filter or q or status_filter != 'all' %}
+      <a href="{% url 'finetune_dashboard' %}" class="btn">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if pages|length > 1 %}
+    <div class="toolbar" style="flex-wrap:wrap;">
+      <div class="group" style="flex-wrap:wrap;">
+        {% for p in pages %}
+          <a class="btn {% if p.active %}active{% endif %}"
+             href="?page={{ p.n }}&page_size={{ page_size }}&folder={{ folder_filter }}&status={{ status_filter }}&q={{ q }}">{{ p.n }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Folder</th>
+          <th>Sheet</th>
+          <th>Predicted · Reg</th>
+          <th>Final · Reg</th>
+          <th>Predicted · Roll</th>
+          <th>Final · Roll</th>
+          <th>Predicted · Course</th>
+          <th>Final · Course</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ forloop.counter|add:start_index|add:"-1" }}</td>
+            <td>{{ row.folder }}</td>
+            <td>{{ row.sheet }}</td>
+            <td>
+              <code>{{ row.reg.answer|default:"—" }}</code>
+              {% if row.reg.status == 'success' %}
+                <span class="pill-ok">success</span>
+              {% else %}
+                <span class="pill-err">error</span><span class="msg">{{ row.reg.message }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.final_reg %}
+                <code>{{ row.final_reg }}</code>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              <code>{{ row.roll.answer|default:"—" }}</code>
+              {% if row.roll.status == 'success' %}
+                <span class="pill-ok">success</span>
+              {% else %}
+                <span class="pill-err">error</span><span class="msg">{{ row.roll.message }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.final_roll %}
+                <code>{{ row.final_roll }}</code>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              <code>{{ row.course.answer|default:"—" }}</code>
+              {% if row.course.status == 'success' %}
+                <span class="pill-ok">success</span>
+              {% else %}
+                <span class="pill-err">error</span><span class="msg">{{ row.course.message }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.final_course %}
+                <code>{{ row.final_course }}</code>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td><a class="btn" href="{% url 'finetune_detail' row.folder row.sheet %}">Edit →</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:16px;">
+      <span class="muted">Rows {{ start_index }}–{{ end_index }} of {{ total }} (page {{ page }}/{{ num_pages }}).</span>
+    </div>
+  {% else %}
+    <p class="muted">
+      No fine-tuned results yet. Run
+      <code>python run_finetune_pipeline.py</code>
+      to populate <code>output/infer_qwen3vl_v22.json</code>.
+    </p>
+  {% endif %}
+{% endblock %}

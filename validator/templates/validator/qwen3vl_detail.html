@@ -1,0 +1,61 @@
+{% extends "validator/base.html" %}
+{% block title %}{{ folder }}/{{ sheet }} · Qwen3-VL{% endblock %}
+
+{% block head %}
+  <style>
+    .model-banner { background:#fff; border:1px solid var(--bd); border-left:4px solid #d97706; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px; }
+    .model-banner code { background:#f3f4f6; padding:1px 6px; border-radius:4px; font-size:13px; }
+    .pill-warn { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-weight:600; display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+    .section-row { background:#fff; border:1px solid var(--bd); border-radius:8px; padding:14px; margin-bottom:14px; }
+    .section-row h3 { margin:0 0 8px; font-size:15px; }
+    .section-row .crop { background:#000; border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center; max-height:180px; margin-bottom:10px; }
+    .section-row .crop img { max-width:100%; max-height:180px; display:block; background:#fff; }
+    .kv { display:grid; grid-template-columns:140px 1fr; gap:6px 12px; font-size:13px; }
+    .kv .k { color:var(--muted); }
+    .kv .v code { font-size:13px; }
+    .raw-box { max-height:160px; overflow:auto; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:#f9fafb; padding:8px; border-radius:4px; border:1px solid var(--bd); white-space:pre-wrap; }
+  </style>
+{% endblock %}
+
+{% block headinfo %}
+  {{ folder }}/{{ sheet }} · {{ position }} / {{ total }}
+{% endblock %}
+
+{% block content %}
+  <div class="model-banner">
+    <strong>OCR model:</strong>
+    <code>{{ model_id }}</code>
+    <span class="pill-warn">NOT fine-tuned (zero-shot baseline)</span>
+  </div>
+
+  <div class="toolbar" style="justify-content:space-between;">
+    <div class="group">
+      <a class="btn" href="{% url 'qwen3vl_dashboard' %}">← All sheets</a>
+    </div>
+    <div class="group">
+      {% if prev_url %}<a class="btn" href="{{ prev_url }}">← Prev</a>{% endif %}
+      <span class="btn active">{{ folder }}/{{ sheet }} ({{ position }}/{{ total }})</span>
+      {% if next_url %}<a class="btn" href="{{ next_url }}">Next →</a>{% endif %}
+    </div>
+  </div>
+
+  {% for sec in sections %}
+    <div class="section-row">
+      <h3>{{ sec.label }} <span class="muted" style="font-weight:normal;font-size:12px;">· {{ sec.key }}</span></h3>
+      <div class="crop">
+        <img src="{{ sec.image_url }}" alt="{{ sec.key }} crop"
+             onerror="this.style.display='none';this.parentNode.style.background='#fee2e2';this.parentNode.innerHTML='<span style=color:#991b1b;padding:20px;>Image missing: {{ sec.image_url }}</span>';">
+      </div>
+      <div class="kv">
+        <div class="k">Cleaned answer</div>
+        <div class="v"><code>{{ sec.cleaned|default:"—" }}</code></div>
+        <div class="k">Inference time</div>
+        <div class="v muted">{{ sec.seconds }}s</div>
+        <div class="k">Raw model output</div>
+        <div class="v">
+          <div class="raw-box">{{ sec.raw }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% endblock %}

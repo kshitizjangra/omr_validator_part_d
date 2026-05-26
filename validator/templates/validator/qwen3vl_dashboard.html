@@ -1,0 +1,123 @@
+{% extends "validator/base.html" %}
+{% block title %}Qwen3-VL Zero-Shot · OMR Validator{% endblock %}
+
+{% block head %}
+  <style>
+    .model-banner { background:#fff; border:1px solid var(--bd); border-left:4px solid #d97706; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px; }
+    .model-banner code { background:#f3f4f6; padding:1px 6px; border-radius:4px; font-size:13px; }
+    .pill-warn { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-weight:600; display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+    td code { font-size:13px; }
+    td .raw { color:var(--muted); font-size:11px; max-width:240px; display:inline-block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; }
+  </style>
+{% endblock %}
+
+{% block headinfo %}
+  Qwen3-VL zero-shot · {{ start_index }}–{{ end_index }} of {{ total }}
+{% endblock %}
+
+{% block content %}
+  <div class="model-banner">
+    <strong>OCR model:</strong>
+    <code>{{ model_id }}</code>
+    <span class="muted">zero-shot inference, loaded directly from <code>{{ json_path }}</code></span>
+    <span class="pill-warn">NOT fine-tuned (baseline)</span>
+  </div>
+
+  <h1>Qwen3-VL Zero-Shot Predictions
+    <span class="muted" style="font-size:14px;font-weight:normal;">
+      — {{ total }} of {{ total_all }} sheets
+      {% if folder_filter %}· folder <code>{{ folder_filter }}</code>{% endif %}
+      {% if q %}· search <code>{{ q }}</code>{% endif %}
+    </span>
+  </h1>
+
+  <form method="GET" action="{% url 'qwen3vl_dashboard' %}" class="toolbar" style="gap:10px;">
+    <select name="folder" class="btn" style="padding:8px;">
+      <option value="">All folders</option>
+      {% for f in folders %}
+        <option value="{{ f }}" {% if f == folder_filter %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ q }}" placeholder="Search sheet, code, roll, reg..."
+           style="padding:8px 10px; border:1px solid var(--bd); border-radius:6px; width:280px;">
+    <select name="page_size" class="btn" style="padding:8px;">
+      {% for sz in "50,100,200,500"|safe|cut:" " %}{% endfor %}
+      <option value="50" {% if page_size == 50 %}selected{% endif %}>50 / page</option>
+      <option value="100" {% if page_size == 100 %}selected{% endif %}>100 / page</option>
+      <option value="200" {% if page_size == 200 %}selected{% endif %}>200 / page</option>
+      <option value="500" {% if page_size == 500 %}selected{% endif %}>500 / page</option>
+    </select>
+    <button type="submit" class="btn">Apply</button>
+    {% if folder_filter or q %}
+      <a href="{% url 'qwen3vl_dashboard' %}" class="btn">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if pages|length > 1 %}
+    <div class="toolbar" style="flex-wrap:wrap;">
+      <div class="group" style="flex-wrap:wrap;">
+        {% for p in pages %}
+          <a class="btn {% if p.active %}active{% endif %}"
+             href="?page={{ p.n }}&page_size={{ page_size }}&folder={{ folder_filter }}&q={{ q }}">{{ p.n }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Folder</th>
+          <th>Sheet</th>
+          <th>Registration No</th>
+          <th>Roll No</th>
+          <th>Course Code</th>
+          <th>Seconds</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ forloop.counter|add:start_index|add:"-1" }}</td>
+            <td>{{ row.folder }}</td>
+            <td>{{ row.sheet }}</td>
+            <td>
+              <code>{{ row.reg|default:"—" }}</code>
+              {% if row.reg_raw and row.reg_raw != row.reg %}
+                <br><span class="raw" title="{{ row.reg_raw }}">{{ row.reg_raw }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <code>{{ row.roll|default:"—" }}</code>
+              {% if row.roll_raw and row.roll_raw != row.roll %}
+                <br><span class="raw" title="{{ row.roll_raw }}">{{ row.roll_raw }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <code>{{ row.course|default:"—" }}</code>
+              {% if row.course_raw and row.course_raw != row.course %}
+                <br><span class="raw" title="{{ row.course_raw }}">{{ row.course_raw }}</span>
+              {% endif %}
+            </td>
+            <td class="muted">{{ row.seconds }}s</td>
+            <td>
+              <a class="btn" href="{% url 'qwen3vl_detail' row.folder row.sheet %}">View →</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:16px;">
+      <span class="muted">Rows {{ start_index }}–{{ end_index }} of {{ total }} (page {{ page }}/{{ num_pages }}).</span>
+    </div>
+  {% else %}
+    <p class="muted">
+      No predictions found. Generate them with
+      <code>python infer_qwen3vl.py --folders 01 02</code>
+      (writes <code>output/infer_qwen3vl.json</code>).
+    </p>
+  {% endif %}
+{% endblock %}

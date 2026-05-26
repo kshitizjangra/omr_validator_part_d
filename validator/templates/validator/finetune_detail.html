@@ -1,0 +1,143 @@
+{% extends "validator/base.html" %}
+{% block title %}{{ folder }}/{{ sheet }} · Fine-tuned v2.2{% endblock %}
+
+{% block head %}
+  <style>
+    .model-banner { background:#fff; border:1px solid var(--bd); border-left:4px solid #16a34a; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px; }
+    .model-banner code { background:#f3f4f6; padding:1px 6px; border-radius:4px; font-size:13px; }
+    .pill-ok  { background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:600; display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+    .pill-err { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; font-weight:600; display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; }
+
+    .section-row { background:#fff; border:1px solid var(--bd); border-radius:8px; padding:14px; margin-bottom:14px; }
+    .section-row h3 { margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:8px; }
+    .section-row .crop { background:#000; border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center; max-height:180px; margin-bottom:12px; }
+    .section-row .crop img { max-width:100%; max-height:180px; display:block; background:#fff; }
+
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:780px) { .two-col { grid-template-columns:1fr; } }
+    .col h4 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+    .pred-value { font-family:ui-monospace, Menlo, monospace; font-size:15px; padding:8px 10px; border:1px dashed var(--bd); border-radius:6px; background:#f9fafb; cursor:pointer; }
+    .pred-value:hover { background:#eff6ff; border-color:var(--accent); border-style:solid; }
+    .pred-meta { color:var(--muted); font-size:11px; margin-top:4px; }
+
+    input.final-input { font:inherit; font-family:ui-monospace, Menlo, monospace; font-size:15px; padding:8px 10px; border:1px solid var(--bd); border-radius:6px; width:100%; }
+    textarea.notes { font:inherit; padding:8px 10px; border:1px solid var(--bd); border-radius:6px; width:100%; min-height:42px; }
+    label.lbl { display:block; font-size:11px; color:var(--muted); margin:8px 0 4px; text-transform:uppercase; letter-spacing:.06em; }
+
+    .raw-toggle { font-size:12px; color:var(--accent); cursor:pointer; user-select:none; }
+    .raw-box { max-height:160px; overflow:auto; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:#f9fafb; padding:8px; border-radius:4px; border:1px solid var(--bd); white-space:pre-wrap; margin-top:6px; }
+    .saved-at { color:var(--muted); font-size:11px; margin-left:6px; }
+
+    .form-actions { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  </style>
+{% endblock %}
+
+{% block headinfo %}
+  {{ folder }}/{{ sheet }} · {{ position }} / {{ total }}
+{% endblock %}
+
+{% block content %}
+  <div class="model-banner">
+    <strong>OCR model:</strong>
+    <code>{{ model_id }}</code>
+    <span class="pill-ok">Fine-tuned LoRA adapter</span>
+  </div>
+
+  <div class="toolbar" style="justify-content:space-between;">
+    <div class="group">
+      <a class="btn" href="{% url 'finetune_dashboard' %}">← All sheets</a>
+    </div>
+    <div class="group">
+      {% if prev_url %}<a class="btn" href="{{ prev_url }}">← Prev</a>{% endif %}
+      <span class="btn active">{{ folder }}/{{ sheet }} ({{ position }}/{{ total }})</span>
+      {% if next_url %}<a class="btn" href="{{ next_url }}">Next →</a>{% endif %}
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'finetune_save' folder sheet %}" id="finetune-form">
+    {% csrf_token %}
+
+    {% for sec in sections %}
+      <div class="section-row">
+        <h3>
+          {{ sec.label }}
+          <span class="muted" style="font-weight:normal;font-size:12px;">· {{ sec.key }}</span>
+          {% if sec.status == 'success' %}
+            <span class="pill-ok">{{ sec.message }}</span>
+          {% else %}
+            <span class="pill-err">{{ sec.message }}</span>
+          {% endif %}
+          {% if sec.saved_at %}<span class="saved-at">last saved {{ sec.saved_at|slice:":19" }}</span>{% endif %}
+        </h3>
+
+        <div class="crop">
+          <img src="{{ sec.image_url }}" alt="{{ sec.key }} crop"
+               onerror="this.style.display='none';this.parentNode.style.background='#fee2e2';this.parentNode.innerHTML='<span style=color:#991b1b;padding:20px;>Image missing: {{ sec.image_url }}</span>';">
+        </div>
+
+        <div class="two-col">
+          <div class="col">
+            <h4>Predicted text</h4>
+            <div class="pred-value"
+                 data-target="final_{{ sec.key }}"
+                 title="Click to copy into Final value">
+              {{ sec.predicted|default:"—" }}
+            </div>
+            <div class="pred-meta">
+              status: {{ sec.status }} · ink: {{ sec.ink_ratio }} · {{ sec.seconds }}s
+              <span class="raw-toggle" onclick="document.getElementById('raw_{{ sec.key }}').classList.toggle('hidden')">[show raw]</span>
+            </div>
+            <div id="raw_{{ sec.key }}" class="raw-box hidden" style="display:none;">{{ sec.raw }}</div>
+          </div>
+
+          <div class="col">
+            <h4>Final value</h4>
+            <input type="text" class="final-input" name="final_{{ sec.key }}"
+                   id="final_{{ sec.key }}" value="{{ sec.final_text }}"
+                   placeholder="enter corrected value or click Predicted text →" autocomplete="off">
+            <label class="lbl" for="notes_{{ sec.key }}">Notes (optional)</label>
+            <textarea class="notes" name="notes_{{ sec.key }}" id="notes_{{ sec.key }}">{{ sec.reviewer_notes }}</textarea>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">Save &amp; next →</button>
+      <a class="btn" href="{% if next_url %}{{ next_url }}{% else %}{% url 'finetune_dashboard' %}{% endif %}">Skip without saving</a>
+      <a class="btn" href="{% url 'finetune_dashboard' %}">Back to list</a>
+      <span class="muted" style="margin-left:10px;font-size:12px;">
+        Tip: click a Predicted box to copy its value into Final.
+      </span>
+    </div>
+  </form>
+
+  <script>
+    // Click predicted -> copy into matching final input.
+    document.querySelectorAll('.pred-value').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var target = document.getElementById(el.dataset.target);
+        if (target) {
+          target.value = el.textContent.trim() === '—' ? '' : el.textContent.trim();
+          target.focus();
+        }
+      });
+    });
+
+    // Hide/show toggle for raw output blocks.
+    document.querySelectorAll('.raw-box').forEach(function (b) {
+      b.style.display = 'none';
+    });
+    document.querySelectorAll('.raw-toggle').forEach(function (t) {
+      t.addEventListener('click', function () {
+        var id = this.getAttribute('onclick').match(/'([^']+)'/)[1];
+        var box = document.getElementById(id);
+        if (box) {
+          var show = box.style.display === 'none';
+          box.style.display = show ? 'block' : 'none';
+          this.textContent = show ? '[hide raw]' : '[show raw]';
+        }
+      });
+    });
+  </script>
+{% endblock %}

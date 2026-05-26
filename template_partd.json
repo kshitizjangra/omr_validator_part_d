@@ -1,0 +1,207 @@
+{
+  "pageDimensions": [
+    801,
+    1624
+  ],
+  "barcode": {
+    "orientation": "vertical",
+    "roi": [
+      0.18,
+      0.0,
+      0.45,
+      0.21
+    ]
+  },
+  "bubbleDimensions": [
+    45,
+    45
+  ],
+  "emptyValue": "",
+  "preProcessors": [],
+  "fieldBlocks": {
+    "RollNumber": {
+      "fieldType": "QTYPE_INT",
+      "direction": "vertical",
+      "origin": [
+        80,
+        510
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "roll_d1",
+        "roll_d2",
+        "roll_d3",
+        "roll_d4",
+        "roll_d5",
+        "roll_d6",
+        "roll_d7",
+        "roll_d8",
+        "roll_d9",
+        "roll_d10",
+        "roll_d11"
+      ]
+    },
+    "CenterCode": {
+      "fieldType": "QTYPE_INT",
+      "direction": "vertical",
+      "origin": [
+        560,
+        510
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "center_d1",
+        "center_d2",
+        "center_d3",
+        "center_d4"
+      ]
+    },
+    "YearSem": {
+      "fieldType": "QTYPE_INT",
+      "direction": "vertical",
+      "origin": [
+        80,
+        1035
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "year_sem_d1",
+        "year_sem_d2"
+      ]
+    },
+    "CourseCode_Prefix": {
+      "bubbleValues": [
+        "U",
+        "P"
+      ],
+      "direction": "vertical",
+      "origin": [
+        235,
+        1035
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 0,
+      "fieldLabels": [
+        "course_prefix"
+      ]
+    },
+    "CourseCode": {
+      "fieldType": "QTYPE_INT",
+      "direction": "vertical",
+      "origin": [
+        275,
+        1035
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "course_d1",
+        "course_d2",
+        "course_d3",
+        "course_d4",
+        "course_d5",
+        "course_d6"
+      ]
+    },
+    "Session": {
+      "fieldType": "QTYPE_INT",
+      "direction": "vertical",
+      "origin": [
+        560,
+        1035
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "session_d1",
+        "session_d2",
+        "session_d3",
+        "session_d4"
+      ]
+    },
+    "ExamType_Row1": {
+      "bubbleValues": [
+        "Regular",
+        "Ex"
+      ],
+      "direction": "vertical",
+      "origin": [
+        200,
+        1515
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 0,
+      "fieldLabels": [
+        "exam_type_1"
+      ]
+    },
+    "ExamType_Row2": {
+      "bubbleValues": [
+        "BackPaper",
+        "Improvement"
+      ],
+      "direction": "vertical",
+      "origin": [
+        440,
+        1515
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 0,
+      "fieldLabels": [
+        "exam_type_2"
+      ]
+    },
+    "Sitting": {
+      "bubbleValues": [
+        "First",
+        "Second"
+      ],
+      "direction": "vertical",
+      "origin": [
+        680,
+        1515
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 0,
+      "fieldLabels": [
+        "sitting"
+      ]
+    }
+  },
+  "outputColumns": [
+    "roll_d1",
+    "roll_d2",
+    "roll_d3",
+    "roll_d4",
+    "roll_d5",
+    "roll_d6",
+    "roll_d7",
+    "roll_d8",
+    "roll_d9",
+    "roll_d10",
+    "roll_d11",
+    "center_d1",
+    "center_d2",
+    "center_d3",
+    "center_d4",
+    "year_sem_d1",
+    "year_sem_d2",
+    "course_prefix",
+    "course_d1",
+    "course_d2",
+    "course_d3",
+    "course_d4",
+    "course_d5",
+    "course_d6",
+    "session_d1",
+    "session_d2",
+    "session_d3",
+    "session_d4",
+    "exam_type_1",
+    "exam_type_2",
+    "sitting"
+  ]
+}
